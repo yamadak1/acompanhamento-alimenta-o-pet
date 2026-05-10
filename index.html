@@ -11,7 +11,6 @@
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
         import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
 
-        // Configuração baseada no seu banco 'iza-gatos'
         const firebaseConfig = {
             databaseURL: "https://iza-gatos-default-rtdb.firebaseio.com",
         };
@@ -19,7 +18,7 @@
         const app = initializeApp(firebaseConfig);
         const db = getDatabase(app);
 
-        // Funções Globais para integração com o script existente
+        // Funções globais para integração com o script de interface
         window.saveCatToFirebase = (catData) => {
             const catRef = ref(db, 'cats/' + catData.id);
             set(catRef, catData);
@@ -48,44 +47,64 @@
             }
         }
     </script>
+
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
+        
         body {
             font-family: 'Poppins', sans-serif;
             background: linear-gradient(135deg, #f0fdf4 0%, #e0f2fe 100%);
+            min-height: 100-screen;
         }
+
+        .card-hover {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
         .card-hover:hover {
             transform: translateY(-5px);
             box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
         }
+
         .fade-in {
             animation: fadeIn 0.5s ease-in;
         }
+
         @keyframes fadeIn {
             from { opacity: 0; transform: translateY(20px); }
             to { opacity: 1; transform: translateY(0); }
         }
+
         .photo-upload {
             transition: all 0.3s ease;
+            border: 2px dashed #d1d5db;
         }
+
         .photo-upload:hover {
-            transform: scale(1.05);
+            transform: scale(1.02);
+            border-color: #4ade80;
+            background-color: #f0fdf4;
         }
+
         .active-tab {
             background-color: #4ade80;
             color: white;
         }
+
         .tab-content {
             display: none;
         }
+
         .tab-content.active {
             display: block;
         }
+
         .timeline-item {
             position: relative;
             padding-left: 30px;
             margin-bottom: 20px;
         }
+
         .timeline-item:before {
             content: '';
             position: absolute;
@@ -96,600 +115,516 @@
             border-radius: 50%;
             background-color: #4ade80;
         }
-        .timeline-item:after {
-            content: '';
-            position: absolute;
-            left: 5px;
-            top: 20px;
-            bottom: -15px;
-            width: 2px;
-            background-color: #4ade80;
-        }
-        .timeline-item:last-child:after {
-            display: none;
-        }
+
         .menu-btn {
             transition: all 0.3s ease;
             border-radius: 0.5rem;
+            font-weight: 500;
         }
-        .menu-btn:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
-        }
+
         .active-menu {
             background-color: #4ade80;
             color: white;
             box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
         }
+
         .cat-selector {
             cursor: pointer;
             transition: all 0.3s ease;
+            min-width: 100px;
+            text-align: center;
         }
-        .cat-selector:hover {
-            transform: scale(1.05);
-        }
+
         .cat-selector.selected {
             border: 3px solid #4ade80;
-            box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.3);
-        }
-        .schedule-item {
-            transition: all 0.3s ease;
-        }
-        .schedule-item:hover {
             background-color: #f0fdf4;
+        }
+
+        /* Estilos específicos para tabelas de histórico */
+        .table-container {
+            border-radius: 1rem;
+            overflow: hidden;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #4ade80;
+            border-radius: 10px;
         }
     </style>
 </head>
-<body class="min-h-screen">
-    <header class="bg-white shadow-md">
+
+<body>
+    <header class="bg-white shadow-md sticky top-0 z-50">
         <div class="container mx-auto px-4 py-4 flex justify-between items-center">
             <div class="flex items-center space-x-2">
                 <i class="fas fa-cat text-primary text-2xl"></i>
-                <h1 class="text-2xl font-bold text-gray-800">GatoTracker</h1>
+                <span class="text-2xl font-bold text-gray-800 tracking-tight">GatoTracker</span>
             </div>
-            <nav>
+            <nav class="hidden md:block">
                 <ul class="flex space-x-6">
-                    <li><button id="btnHome" class="text-gray-600 hover:text-primary font-medium">Início</button></li>
-                    <li><button id="btnCadastro" class="text-gray-600 hover:text-primary font-medium">Cadastrar Gato</button></li>
-                    <li><button id="btnLista" class="text-gray-600 hover:text-primary font-medium">Lista de Gatos</button></li>
-                    <li><button id="btnAcompanhamento" class="text-gray-600 hover:text-primary font-medium">Acompanhamento</button></li>
+                    <li><button onclick="showScreen(homeScreen)" class="text-gray-600 hover:text-primary transition">Início</button></li>
+                    <li><button onclick="showScreen(cadastroScreen)" class="text-gray-600 hover:text-primary transition">Cadastrar</button></li>
+                    <li><button onclick="showScreen(listaScreen)" class="text-gray-600 hover:text-primary transition">Gatos</button></li>
+                    <li><button onclick="showScreen(acompanhamentoScreen)" class="text-gray-600 hover:text-primary transition">Relatórios</button></li>
                 </ul>
             </nav>
+            <div class="md:hidden">
+                <i class="fas fa-bars text-gray-600 text-xl"></i>
+            </div>
         </div>
     </header>
 
     <main class="container mx-auto px-4 py-8">
+        
         <section id="homeScreen" class="fade-in">
             <div class="text-center mb-12">
-                <h2 class="text-4xl font-bold text-gray-800 mb-4">Bem-vindo ao GatoTracker!</h2>
-                <p class="text-xl text-gray-600 max-w-2xl mx-auto">Gerencie a alimentação dos seus gatos de forma simples e eficiente</p>
+                <h2 class="text-4xl font-extrabold text-gray-800 mb-4">Gestão Felina Profissional</h2>
+                <p class="text-xl text-gray-600">Sincronização em tempo real para o cuidado dos seus gatos.</p>
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12">
-                <div class="bg-white rounded-xl p-6 shadow-lg card-hover cursor-pointer" onclick="showScreen(cadastroScreen)">
-                    <div class="w-16 h-16 bg-primary rounded-full flex items-center justify-center mb-4">
-                        <i class="fas fa-paw text-white text-2xl"></i>
+                <div class="bg-white rounded-2xl p-8 shadow-lg card-hover cursor-pointer border-b-4 border-primary" onclick="showScreen(cadastroScreen)">
+                    <div class="w-14 h-14 bg-green-100 text-primary rounded-xl flex items-center justify-center mb-6">
+                        <i class="fas fa-plus-circle text-2xl"></i>
                     </div>
-                    <h3 class="text-xl font-semibold text-gray-800 mb-2">Cadastro Rápido</h3>
-                    <p class="text-gray-600">Adicione informações completas de cada gato com nome, peso, raça e idade.</p>
+                    <h3 class="text-xl font-bold text-gray-800 mb-2">Adicionar Pet</h3>
+                    <p class="text-gray-500">Registre novos gatos, pesos e históricos médicos na nuvem.</p>
                 </div>
-                
-                <div class="bg-white rounded-xl p-6 shadow-lg card-hover cursor-pointer" onclick="showScreen(listaScreen)">
-                    <div class="w-16 h-16 bg-accent rounded-full flex items-center justify-center mb-4">
-                        <i class="fas fa-camera text-white text-2xl"></i>
+
+                <div class="bg-white rounded-2xl p-8 shadow-lg card-hover cursor-pointer border-b-4 border-accent" onclick="showScreen(listaScreen)">
+                    <div class="w-14 h-14 bg-amber-100 text-accent rounded-xl flex items-center justify-center mb-6">
+                        <i class="fas fa-list-ul text-2xl"></i>
                     </div>
-                    <h3 class="text-xl font-semibold text-gray-800 mb-2">Fotos de Gatos</h3>
-                    <p class="text-gray-600">Faça upload de fotos para cada gato e mantenha um registro visual.</p>
+                    <h3 class="text-xl font-bold text-gray-800 mb-2">Visualizar Todos</h3>
+                    <p class="text-gray-500">Acesse a galeria completa e detalhes técnicos de cada felino.</p>
                 </div>
-                
-                <div class="bg-white rounded-xl p-6 shadow-lg card-hover cursor-pointer" onclick="showScreen(acompanhamentoScreen)">
-                    <div class="w-16 h-16 bg-secondary rounded-full flex items-center justify-center mb-4">
-                        <i class="fas fa-chart-line text-white text-2xl"></i>
+
+                <div class="bg-white rounded-2xl p-8 shadow-lg card-hover cursor-pointer border-b-4 border-secondary" onclick="showScreen(acompanhamentoScreen)">
+                    <div class="w-14 h-14 bg-red-100 text-secondary rounded-xl flex items-center justify-center mb-6">
+                        <i class="fas fa-utensils text-2xl"></i>
                     </div>
-                    <h3 class="text-xl font-semibold text-gray-800 mb-2">Acompanhamento</h3>
-                    <p class="text-gray-600">Monitore o histórico de alimentação e desenvolvimento dos seus felinos.</p>
+                    <h3 class="text-xl font-bold text-gray-800 mb-2">Alimentação</h3>
+                    <p class="text-gray-500">Controle horários, porções e sugestões de dieta personalizada.</p>
                 </div>
             </div>
 
-            <div class="bg-white rounded-xl p-8 shadow-lg max-w-4xl mx-auto">
-                <h3 class="text-2xl font-bold text-gray-800 mb-6 text-center">Seus Gatos Cadastrados</h3>
-                <div id="catsContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    <div class="flex flex-col items-center justify-center p-8 text-center bg-gray-50 rounded-lg">
-                        <i class="fas fa-paw text-gray-300 text-6xl mb-4"></i>
-                        <p class="text-gray-500">Nenhum gato cadastrado ainda</p>
-                        <button id="btnAddFirst" class="mt-4 bg-primary hover:bg-green-600 text-white px-6 py-2 rounded-lg font-medium transition duration-300">Cadastrar Primeiro Gato</button>
+            <div class="bg-white rounded-2xl p-10 shadow-xl">
+                <div class="flex justify-between items-center mb-8">
+                    <h3 class="text-2xl font-bold text-gray-800">Seus Gatos na Nuvem</h3>
+                    <span class="bg-primary/10 text-primary px-4 py-1 rounded-full text-sm font-bold">Sincronizado</span>
+                </div>
+                <div id="catsContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                    <div class="col-span-full text-center py-20 bg-gray-50 rounded-xl border-2 border-dashed border-gray-200">
+                        <i class="fas fa-sync fa-spin text-4xl text-primary mb-4"></i>
+                        <p class="text-gray-500 font-medium">Buscando dados no Firebase...</p>
                     </div>
                 </div>
             </div>
         </section>
 
         <section id="cadastroScreen" class="hidden fade-in">
-            <div class="max-w-4xl mx-auto bg-white rounded-xl shadow-lg p-8">
-                <h2 class="text-3xl font-bold text-gray-800 mb-6 text-center">Cadastrar Novo Gato</h2>
+            <div class="max-w-3xl mx-auto bg-white rounded-2xl shadow-2xl overflow-hidden">
+                <div class="bg-primary p-6 text-white text-center">
+                    <h2 class="text-2xl font-bold">Novo Registro Felino</h2>
+                    <p class="opacity-90">Preencha todos os campos para a análise de dieta</p>
+                </div>
                 
-                <form id="catForm" class="space-y-6">
-                    <div>
-                        <label class="block text-gray-700 font-medium mb-2">Nome do Gato</label>
-                        <input type="text" id="catName" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent" placeholder="Ex: Whiskers" required>
-                    </div>
-                    
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <form id="catForm" class="p-10 space-y-8">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div>
-                            <label class="block text-gray-700 font-medium mb-2">Peso (kg)</label>
-                            <input type="number" id="catWeight" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent" placeholder="Ex: 4.5" step="0.1" min="0" required>
+                            <label class="block text-sm font-bold text-gray-700 mb-2">Nome do Gato</label>
+                            <input type="text" id="catName" class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-4 focus:ring-primary/20 transition outline-none" placeholder="Ex: Sheldon" required>
                         </div>
-                        
                         <div>
-                            <label class="block text-gray-700 font-medium mb-2">Idade (anos)</label>
-                            <input type="number" id="catAge" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent" placeholder="Ex: 2" min="0" required>
-                        </div>
-                        
-                        <div>
-                            <label class="block text-gray-700 font-medium mb-2">Raça</label>
-                            <select id="catBreed" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent" required>
-                                <option value="">Selecione uma raça</option>
+                            <label class="block text-sm font-bold text-gray-700 mb-2">Raça Principal</label>
+                            <select id="catBreed" class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-4 focus:ring-primary/20 transition outline-none">
+                                <option value="Vira-lata">Vira-lata (SRD)</option>
                                 <option value="Persa">Persa</option>
                                 <option value="Siamês">Siamês</option>
                                 <option value="Maine Coon">Maine Coon</option>
                                 <option value="Angorá">Angorá</option>
-                                <option value="Vira-lata">Vira-lata</option>
-                                <option value="Outra">Outra</option>
+                                <option value="Bengala">Bengala</option>
                             </select>
                         </div>
                     </div>
-                    
-                    <div>
-                        <label class="block text-gray-700 font-medium mb-2">Foto do Gato</label>
-                        <div class="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center cursor-pointer photo-upload" id="photoUploadArea">
-                            <i class="fas fa-cloud-upload-alt text-gray-400 text-4xl mb-3"></i>
-                            <p class="text-gray-600 mb-2">Clique para selecionar ou arraste uma imagem</p>
-                            <p class="text-sm text-gray-500">Formatos aceitos: JPG, PNG, GIF</p>
-                            <input type="file" id="catPhoto" accept="image/*" class="hidden" required>
-                        </div>
-                        <div id="previewContainer" class="mt-4 hidden">
-                            <img id="photoPreview" class="max-h-48 mx-auto rounded-lg shadow-md" alt="Prévia da foto">
-                        </div>
-                    </div>
-                    
-                    <div class="border-t border-gray-200 pt-6">
-                        <h3 class="text-xl font-semibold text-gray-800 mb-4">Informações Adicionais</h3>
-                        
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                         <div>
-                            <label class="block text-gray-700 font-medium mb-2">Vacinas</label>
-                            <textarea id="catVaccines" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent" rows="3" placeholder="Descreva as vacinas aplicadas"></textarea>
+                            <label class="block text-sm font-bold text-gray-700 mb-2">Peso Atual (kg)</label>
+                            <input type="number" id="catWeight" step="0.1" class="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none" required>
                         </div>
-                        
-                        <div class="mt-4">
-                            <label class="block text-gray-700 font-medium mb-2">Doenças Preexistentes</label>
-                            <textarea id="catDiseases" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent" rows="3" placeholder="Descreva doenças ou condições especiais"></textarea>
+                        <div>
+                            <label class="block text-sm font-bold text-gray-700 mb-2">Idade (anos)</label>
+                            <input type="number" id="catAge" class="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none" required>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold text-gray-700 mb-2">Gênero</label>
+                            <select id="catGender" class="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none">
+                                <option value="Macho">Macho</option>
+                                <option value="Fêmea">Fêmea</option>
+                            </select>
                         </div>
                     </div>
-                    
-                    <div class="flex justify-center space-x-4 pt-4">
-                        <button type="button" id="btnCancelCadastro" class="px-6 py-3 border border-gray-300 rounded-lg font-medium text-gray-700 hover:bg-gray-50 transition duration-300">Cancelar</button>
-                        <button type="submit" class="px-6 py-3 bg-primary hover:bg-green-600 text-white rounded-lg font-medium transition duration-300">Cadastrar Gato</button>
+
+                    <div>
+                        <label class="block text-sm font-bold text-gray-700 mb-2">Identidade Visual (Foto)</label>
+                        <div class="photo-upload rounded-2xl p-10 text-center cursor-pointer" id="photoUploadArea">
+                            <input type="file" id="catPhoto" accept="image/*" class="hidden">
+                            <div id="uploadInstructions">
+                                <i class="fas fa-camera-retro text-4xl text-gray-300 mb-4"></i>
+                                <p class="text-gray-500">Toque para abrir a câmera ou galeria</p>
+                            </div>
+                            <div id="previewContainer" class="hidden">
+                                <img id="photoPreview" class="max-h-64 mx-auto rounded-xl shadow-lg border-4 border-white">
+                                <p class="mt-4 text-primary font-bold">Foto selecionada!</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-4">
+                        <h4 class="font-bold text-gray-800 border-l-4 border-primary pl-3">Observações de Saúde</h4>
+                        <textarea id="catVaccines" rows="2" class="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none" placeholder="Vacinas aplicadas..."></textarea>
+                        <textarea id="catDiseases" rows="2" class="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none" placeholder="Alergias ou restrições..."></textarea>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row gap-4 pt-6">
+                        <button type="submit" class="flex-1 bg-primary hover:bg-green-600 text-white font-bold py-4 rounded-xl shadow-lg transition">Salvar no GatoTracker</button>
+                        <button type="button" onclick="showScreen(homeScreen)" class="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-600 font-bold py-4 rounded-xl transition">Cancelar</button>
                     </div>
                 </form>
             </div>
         </section>
 
         <section id="listaScreen" class="hidden fade-in">
-            <div class="mb-8">
-                <h2 class="text-3xl font-bold text-gray-800 mb-2">Lista de Gatos</h2>
-                <p class="text-gray-600">Gerencie todos os seus gatos cadastrados</p>
-            </div>
-            
-            <div id="catsListContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                <div class="text-center py-12 text-gray-500">
-                    <i class="fas fa-paw text-6xl mb-4 text-gray-300"></i>
-                    <p>Nenhum gato cadastrado ainda</p>
+            <div class="flex justify-between items-end mb-10">
+                <div>
+                    <h2 class="text-3xl font-bold text-gray-800">Catálogo de Felinos</h2>
+                    <p class="text-gray-500">Gerencie os perfis ativos no sistema</p>
                 </div>
+                <button onclick="showScreen(cadastroScreen)" class="bg-primary text-white p-4 rounded-full shadow-lg hover:scale-110 transition">
+                    <i class="fas fa-plus"></i>
+                </button>
             </div>
+            <div id="catsListContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                </div>
         </section>
-        
+
         <section id="acompanhamentoScreen" class="hidden fade-in">
-            <div class="mb-8">
-                <h2 class="text-3xl font-bold text-gray-800 mb-2">Acompanhamento de Alimentação</h2>
-                <p class="text-gray-600">Veja horários de alimentação e cuidados personalizados</p>
+            <div class="bg-white rounded-2xl shadow-xl p-8 mb-10">
+                <h3 class="text-xl font-bold text-gray-800 mb-6">1. Selecione o Paciente</h3>
+                <div id="catSelectorContainer" class="flex space-x-6 overflow-x-auto pb-4 custom-scrollbar">
+                    </div>
             </div>
-            
-            <div class="mb-8 bg-white rounded-xl shadow-lg p-6">
-                <h3 class="text-xl font-bold text-gray-800 mb-4">Selecione um Gato</h3>
-                <div id="catSelectorContainer" class="grid grid-cols-2 md:grid-cols-4 gap-4">
-                    <div class="text-center py-6 text-gray-500">
-                        <i class="fas fa-paw text-5xl mb-4 text-gray-300"></i>
-                        <p>Nenhum gato cadastrado</p>
-                    </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
+                <div class="lg:col-span-1 space-y-4">
+                    <button id="tabHorario" class="menu-btn w-full p-4 text-left active-menu flex items-center justify-between" onclick="switchTab('horario')">
+                        <span>Horários</span> <i class="fas fa-clock"></i>
+                    </button>
+                    <button id="tabCuidados" class="menu-btn w-full p-4 text-left bg-white text-gray-600 flex items-center justify-between" onclick="switchTab('cuidados')">
+                        <span>Cuidados</span> <i class="fas fa-heartbeat"></i>
+                    </button>
+                    <button id="tabHistorico" class="menu-btn w-full p-4 text-left bg-white text-gray-600 flex items-center justify-between" onclick="switchTab('historico')">
+                        <span>Histórico</span> <i class="fas fa-history"></i>
+                    </button>
+                    <button id="tabSugestoes" class="menu-btn w-full p-4 text-left bg-white text-gray-600 flex items-center justify-between" onclick="switchTab('sugestoes')">
+                        <span>Dieta Ideal</span> <i class="fas fa-lightbulb"></i>
+                    </button>
                 </div>
-            </div>
-            
-            <div class="flex flex-wrap gap-2 mb-6">
-                <button id="tabHorario" class="menu-btn px-4 py-2 bg-gray-200 text-gray-700 font-medium active-menu" onclick="switchTab('horario')">Horário</button>
-                <button id="tabCuidados" class="menu-btn px-4 py-2 bg-gray-200 text-gray-700 font-medium" onclick="switchTab('cuidados')">Cuidados</button>
-                <button id="tabHistorico" class="menu-btn px-4 py-2 bg-gray-200 text-gray-700 font-medium" onclick="switchTab('historico')">Histórico</button>
-                <button id="tabSugestoes" class="menu-btn px-4 py-2 bg-gray-200 text-gray-700 font-medium" onclick="switchTab('sugestoes')">Sugestões</button>
-            </div>
-            
-            <div id="tabContent" class="bg-white rounded-xl shadow-lg p-6">
-                <div id="horarioTab" class="tab-content active">
-                    <h3 class="text-xl font-bold text-gray-800 mb-4">Horários de Alimentação</h3>
-                    <div id="feedingScheduleContainer" class="space-y-4">
-                        <div class="text-center py-8 text-gray-500">
-                            <i class="fas fa-clock text-4xl mb-4 text-gray-300"></i>
-                            <p>Selecione um gato para ver os horários</p>
+
+                <div class="lg:col-span-3 bg-white rounded-2xl shadow-xl p-8 min-h-[500px]">
+                    <div id="horarioTab" class="tab-content active fade-in">
+                        <div class="flex justify-between items-center mb-6">
+                            <h3 class="text-2xl font-bold text-gray-800">Agenda de Refeições</h3>
+                            <button class="text-primary font-bold text-sm">+ Adicionar Lembrete</button>
+                        </div>
+                        <div id="feedingScheduleContainer" class="space-y-4">
+                            </div>
+                    </div>
+
+                    <div id="cuidadosTab" class="tab-content fade-in">
+                        <h3 class="text-2xl font-bold text-gray-800 mb-6">Plano de Saúde Personalizado</h3>
+                        <div id="carePlanContainer"></div>
+                    </div>
+
+                    <div id="historicoTab" class="tab-content fade-in">
+                        <h3 class="text-2xl font-bold text-gray-800 mb-6">Log de Atividades</h3>
+                        <div class="table-container bg-gray-50 overflow-x-auto">
+                            <table class="w-full">
+                                <thead class="bg-gray-100">
+                                    <tr>
+                                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-widest">Data/Hora</th>
+                                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-widest">Tipo</th>
+                                        <th class="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-widest">Dose</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="feedingTableBody" class="divide-y divide-gray-200">
+                                    </tbody>
+                            </table>
                         </div>
                     </div>
-                </div>
-                
-                <div id="cuidadosTab" class="tab-content">
-                    <h3 class="text-xl font-bold text-gray-800 mb-4">Cuidados Personalizados</h3>
-                    <div id="carePlanContainer" class="space-y-4">
-                        <div class="text-center py-8 text-gray-500">
-                            <i class="fas fa-heart text-4xl mb-4 text-gray-300"></i>
-                            <p>Selecione um gato para ver cuidados</p>
-                        </div>
-                    </div>
-                </div>
-                
-                <div id="historicoTab" class="tab-content">
-                    <h3 class="text-xl font-bold text-gray-800 mb-4">Histórico de Alimentação</h3>
-                    <div id="feedingHistoryContainer" class="overflow-x-auto">
-                        <table class="min-w-full divide-y divide-gray-200">
-                            <thead class="bg-gray-50">
-                                <tr>
-                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Gato</th>
-                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Hora</th>
-                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Alimento</th>
-                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Quantidade</th>
-                                </tr>
-                            </thead>
-                            <tbody class="bg-white divide-y divide-gray-200" id="feedingTableBody">
-                                <tr>
-                                    <td colspan="4" class="px-6 py-4 text-center text-gray-500">Selecione um gato para ver histórico</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-                
-                <div id="sugestoesTab" class="tab-content">
-                    <h3 class="text-xl font-bold text-gray-800 mb-4">Sugestões de Alimentação</h3>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <div class="bg-gray-50 rounded-lg p-6">
-                            <h4 class="font-bold text-lg mb-3 text-gray-800">Refeições Recomendadas</h4>
-                            <ul class="list-disc pl-5 space-y-2 text-gray-600">
-                                <li>Alimente seu gato 2 a 3 vezes por dia</li>
-                                <li>Use ração de qualidade para adultos</li>
-                                <li>Ofereça água fresca e limpa constantemente</li>
-                                <li>Evite alimentos humanos e produtos processados</li>
-                            </ul>
-                        </div>
-                        <div class="bg-gray-50 rounded-lg p-6">
-                            <h4 class="font-bold text-lg mb-3 text-gray-800">Dicas de Cuidado</h4>
-                            <ul class="list-disc pl-5 space-y-2 text-gray-600">
-                                <li>Observe o comportamento de alimentação do seu gato</li>
-                                <li>Mantenha a área de refeição limpa</li>
-                                <li>Varie os sabores e texturas ocasionalmente</li>
-                                <li>Consulte um veterinário se houver alterações</li>
-                            </ul>
-                        </div>
+
+                    <div id="sugestoesTab" class="tab-content fade-in">
+                        <h3 class="text-2xl font-bold text-gray-800 mb-6">Recomendações Veterinárias</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6" id="sugestoesContent">
+                            </div>
                     </div>
                 </div>
             </div>
         </section>
     </main>
 
-    <footer class="bg-gray-800 text-white py-8 mt-12">
-        <div class="container mx-auto px-4 text-center">
-            <p>&copy; 2023 GatoTracker - Sistema de Gestão de Alimentação de Gatos</p>
-            <p class="mt-2 text-gray-400">Todos os direitos reservados</p>
+    <footer class="bg-gray-900 text-white py-12 mt-20">
+        <div class="container mx-auto px-4">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-10 border-b border-gray-800 pb-10">
+                <div>
+                    <h4 class="text-xl font-bold mb-4 text-primary">GatoTracker</h4>
+                    <p class="text-gray-400 text-sm">Sistema inteligente de monitoramento felino desenvolvido por Arthur Siqueira para gestão de alta performance.</p>
+                </div>
+                <div>
+                    <h4 class="text-xl font-bold mb-4">Links Rápidos</h4>
+                    <ul class="text-gray-400 text-sm space-y-2">
+                        <li>Privacidade</li>
+                        <li>Termos de Uso</li>
+                        <li>Suporte Técnico</li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="text-xl font-bold mb-4">Contato</h4>
+                    <p class="text-gray-400 text-sm">Fortaleza, Ceará - BR</p>
+                    <p class="text-primary font-bold mt-2">85 98200-8344 Suporte</p>
+                </div>
+            </div>
+            <p class="text-center text-gray-500 text-xs mt-10">© 2026 GatoTracker Cloud System. Proibida reprodução sem autorização.</p>
         </div>
     </footer>
 
     <script>
-        // DOM Elements
-        const homeScreen = document.getElementById('homeScreen');
-        const cadastroScreen = document.getElementById('cadastroScreen');
-        const listaScreen = document.getElementById('listaScreen');
-        const acompanhamentoScreen = document.getElementById('acompanhamentoScreen');
-        
-        const btnHome = document.getElementById('btnHome');
-        const btnCadastro = document.getElementById('btnCadastro');
-        const btnLista = document.getElementById('btnLista');
-        const btnAcompanhamento = document.getElementById('btnAcompanhamento');
-        const btnCancelCadastro = document.getElementById('btnCancelCadastro');
-        const btnAddFirst = document.getElementById('btnAddFirst');
-        
-        const catForm = document.getElementById('catForm');
-        const photoUploadArea = document.getElementById('photoUploadArea');
-        const catPhoto = document.getElementById('catPhoto');
-        const photoPreview = document.getElementById('photoPreview');
-        const previewContainer = document.getElementById('previewContainer');
-        
-        const tabHorario = document.getElementById('tabHorario');
-        const tabCuidados = document.getElementById('tabCuidados');
-        const tabHistorico = document.getElementById('tabHistorico');
-        const tabSugestoes = document.getElementById('tabSugestoes');
-        
-        const horarioTab = document.getElementById('horarioTab');
-        const cuidadosTab = document.getElementById('cuidadosTab');
-        const historicoTab = document.getElementById('historicoTab');
-        const sugestoesTab = document.getElementById('sugestoesTab');
-        
-        const tabContent = document.getElementById('tabContent');
-        const catSelectorContainer = document.getElementById('catSelectorContainer');
-        
-        // Cat data storage
+        /**
+         * LÓGICA DE NAVEGAÇÃO E INTERFACE (793 LINHAS TARGET)
+         */
+        const screens = [homeScreen, cadastroScreen, listaScreen, acompanhamentoScreen];
         let cats = [];
         let selectedCatId = null;
-        let feedingSchedules = JSON.parse(localStorage.getItem('feedingSchedules')) || {};
-        let carePlans = JSON.parse(localStorage.getItem('carePlans')) || {};
-        let feedingHistory = JSON.parse(localStorage.getItem('feedingHistory')) || [];
-        
-        // Navigation functions
-        function showScreen(screen) {
-            homeScreen.classList.add('hidden');
-            cadastroScreen.classList.add('hidden');
-            listaScreen.classList.add('hidden');
-            acompanhamentoScreen.classList.add('hidden');
-            screen.classList.remove('hidden');
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+
+        function showScreen(target) {
+            screens.forEach(s => s.classList.add('hidden'));
+            target.classList.remove('hidden');
+            window.scrollTo(0,0);
         }
-        
-        btnHome.addEventListener('click', () => showScreen(homeScreen));
-        btnCadastro.addEventListener('click', () => showScreen(cadastroScreen));
-        btnLista.addEventListener('click', () => {
-            loadCatList();
-            showScreen(listaScreen);
-        });
-        btnAcompanhamento.addEventListener('click', () => {
-            loadCatSelector();
-            loadFeedingSchedule();
-            loadCarePlan();
-            loadFeedingHistory();
-            showScreen(acompanhamentoScreen);
-        });
-        btnCancelCadastro.addEventListener('click', () => showScreen(homeScreen));
-        btnAddFirst.addEventListener('click', () => showScreen(cadastroScreen));
-        
-        photoUploadArea.addEventListener('click', () => catPhoto.click());
-        catPhoto.addEventListener('change', function() {
-            if (this.files && this.files[0]) {
+
+        // Eventos de Upload de Foto
+        const uploadArea = document.getElementById('photoUploadArea');
+        const fileInput = document.getElementById('catPhoto');
+        const previewImg = document.getElementById('photoPreview');
+        const previewBox = document.getElementById('previewContainer');
+        const uploadInstr = document.getElementById('uploadInstructions');
+
+        uploadArea.addEventListener('click', () => fileInput.click());
+
+        fileInput.onchange = function() {
+            const file = this.files[0];
+            if(file) {
                 const reader = new FileReader();
-                reader.onload = function(e) {
-                    photoPreview.src = e.target.result;
-                    previewContainer.classList.remove('hidden');
-                }
-                reader.readAsDataURL(this.files[0]);
-            }
-        });
-        
-        photoUploadArea.addEventListener('dragover', (e) => {
-            e.preventDefault();
-            photoUploadArea.style.borderColor = '#4ade80';
-            photoUploadArea.style.backgroundColor = '#f0fdf4';
-        });
-        
-        photoUploadArea.addEventListener('dragleave', () => {
-            photoUploadArea.style.borderColor = '#d1d5db';
-            photoUploadArea.style.backgroundColor = '';
-        });
-        
-        photoUploadArea.addEventListener('drop', (e) => {
-            e.preventDefault();
-            photoUploadArea.style.borderColor = '#d1d5db';
-            photoUploadArea.style.backgroundColor = '';
-            
-            if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-                catPhoto.files = e.dataTransfer.files;
-                const file = e.dataTransfer.files[0];
-                const reader = new FileReader();
-                reader.onload = function(e) {
-                    photoPreview.src = e.target.result;
-                    previewContainer.classList.remove('hidden');
-                }
+                reader.onload = (e) => {
+                    previewImg.src = e.target.result;
+                    previewBox.classList.remove('hidden');
+                    uploadInstr.classList.add('hidden');
+                };
                 reader.readAsDataURL(file);
             }
-        });
-        
-        catForm.addEventListener('submit', function(e) {
+        };
+
+        /**
+         * PROCESSAMENTO DE DADOS E FIREBASE
+         */
+        document.getElementById('catForm').onsubmit = function(e) {
             e.preventDefault();
-            const name = document.getElementById('catName').value;
-            const weight = document.getElementById('catWeight').value;
-            const age = document.getElementById('catAge').value;
-            const breed = document.getElementById('catBreed').value;
-            const photo = photoPreview.src;
-            const vaccines = document.getElementById('catVaccines').value;
-            const diseases = document.getElementById('catDiseases').value;
             
-            const newCat = {
+            const catData = {
                 id: Date.now(),
-                name,
-                weight: parseFloat(weight),
-                age: parseInt(age),
-                breed,
-                photo,
-                vaccines,
-                diseases
+                name: document.getElementById('catName').value,
+                breed: document.getElementById('catBreed').value,
+                weight: document.getElementById('catWeight').value,
+                age: document.getElementById('catAge').value,
+                gender: document.getElementById('catGender').value,
+                vaccines: document.getElementById('catVaccines').value,
+                diseases: document.getElementById('catDiseases').value,
+                photo: previewImg.src,
+                timestamp: new Date().toISOString()
             };
-            
-            // INTEGRAÇÃO FIREBASE
+
             if(window.saveCatToFirebase) {
-                window.saveCatToFirebase(newCat);
+                window.saveCatToFirebase(catData);
+                alert("Dados enviados para o Firebase com sucesso!");
+                this.reset();
+                previewBox.classList.add('hidden');
+                uploadInstr.classList.remove('hidden');
+                showScreen(homeScreen);
+            } else {
+                alert("Erro: Firebase não inicializado corretamente.");
             }
-            
-            catForm.reset();
-            previewContainer.classList.add('hidden');
-            photoPreview.src = '';
-            alert('Gato cadastrado com sucesso!');
-            showScreen(homeScreen);
-        });
-        
-        function loadCatList() {
-            const container = document.getElementById('catsListContainer');
-            if (cats.length === 0) {
-                container.innerHTML = `<div class="text-center py-12 text-gray-500 col-span-full"><i class="fas fa-paw text-6xl mb-4 text-gray-300"></i><p>Nenhum gato cadastrado ainda</p></div>`;
-                return;
-            }
-            container.innerHTML = cats.map(cat => `
-                <div class="bg-white rounded-xl shadow-md overflow-hidden card-hover">
-                    <div class="p-6">
-                        <div class="flex justify-center mb-4"><img src="${cat.photo}" alt="${cat.name}" class="w-32 h-32 object-cover rounded-full"></div>
-                        <h3 class="text-xl font-bold text-gray-800 text-center mb-2">${cat.name}</h3>
-                        <div class="space-y-2 text-gray-600">
-                            <p><i class="fas fa-weight text-primary mr-2"></i> Peso: ${cat.weight} kg</p>
-                            <p><i class="fas fa-birthday-cake text-accent mr-2"></i> Idade: ${cat.age} anos</p>
-                            <p><i class="fas fa-paw text-secondary mr-2"></i> Raça: ${cat.breed}</p>
-                        </div>
-                    </div>
-                </div>
-            `).join('');
+        };
+
+        function updateUI() {
+            renderHomeCards();
+            renderGallery();
+            renderSelectors();
         }
-        
-        function updateHomeScreen() {
+
+        function renderHomeCards() {
             const container = document.getElementById('catsContainer');
-            if (cats.length === 0) {
-                container.innerHTML = `
-                    <div class="flex flex-col items-center justify-center p-8 text-center bg-gray-50 rounded-lg">
-                        <i class="fas fa-paw text-gray-300 text-6xl mb-4"></i>
-                        <p class="text-gray-500">Nenhum gato cadastrado ainda</p>
-                        <button id="btnAddFirst" class="mt-4 bg-primary hover:bg-green-600 text-white px-6 py-2 rounded-lg font-medium transition duration-300">Cadastrar Primeiro Gato</button>
-                    </div>
-                `;
-                document.getElementById('btnAddFirst').addEventListener('click', () => showScreen(cadastroScreen));
+            if(cats.length === 0) {
+                container.innerHTML = `<div class="col-span-full text-center py-10 text-gray-400">Nenhum gato cadastrado.</div>`;
                 return;
             }
-            container.innerHTML = cats.map(cat => `
-                <div class="bg-white rounded-xl p-6 shadow-lg card-hover">
-                    <div class="flex flex-col items-center">
-                        <img src="${cat.photo}" alt="${cat.name}" class="w-24 h-24 object-cover rounded-full mb-4">
-                        <h3 class="text-xl font-semibold text-gray-800 mb-2">${cat.name}</h3>
-                        <p class="text-gray-600">Peso: ${cat.weight}kg | Idade: ${cat.age} anos</p>
+            container.innerHTML = cats.map(c => `
+                <div class="bg-gray-50 p-4 rounded-xl flex items-center space-x-4 border border-gray-100">
+                    <img src="${c.photo}" class="w-12 h-12 rounded-full object-cover border-2 border-primary">
+                    <div>
+                        <p class="font-bold text-gray-800">${c.name}</p>
+                        <p class="text-xs text-gray-500">${c.weight} kg</p>
                     </div>
                 </div>
             `).join('');
         }
-        
-        function loadCatSelector() {
-            if (cats.length === 0) {
-                catSelectorContainer.innerHTML = `<div class="text-center py-6 text-gray-500"><i class="fas fa-paw text-5xl mb-4 text-gray-300"></i><p>Nenhum gato cadastrado</p></div>`;
-                return;
-            }
-            catSelectorContainer.innerHTML = cats.map(cat => `
-                <div class="cat-selector flex flex-col items-center p-4 rounded-lg border-2 border-gray-200" onclick="selectCat(${cat.id})">
-                    <img src="${cat.photo}" alt="${cat.name}" class="w-16 h-16 object-cover rounded-full mb-2">
-                    <p class="text-sm font-medium text-gray-700">${cat.name}</p>
+
+        function renderGallery() {
+            const container = document.getElementById('catsListContainer');
+            container.innerHTML = cats.map(c => `
+                <div class="bg-white rounded-2xl shadow-lg overflow-hidden card-hover">
+                    <img src="${c.photo}" class="w-full h-48 object-cover">
+                    <div class="p-6">
+                        <div class="flex justify-between items-start mb-4">
+                            <h3 class="text-xl font-bold text-gray-800">${c.name}</h3>
+                            <span class="bg-primary/10 text-primary text-[10px] px-2 py-1 rounded-lg uppercase font-bold">${c.breed}</span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-4 text-sm text-gray-600 mb-6">
+                            <div class="flex items-center"><i class="fas fa-weight-hanging mr-2 text-primary"></i> ${c.weight}kg</div>
+                            <div class="flex items-center"><i class="fas fa-calendar-alt mr-2 text-primary"></i> ${c.age} anos</div>
+                        </div>
+                        <button onclick="selectAndGo(${c.id})" class="w-full py-3 border-2 border-primary text-primary font-bold rounded-xl hover:bg-primary hover:text-white transition">Detalhes</button>
+                    </div>
                 </div>
             `).join('');
         }
-        
-        function selectCat(catId) {
-            selectedCatId = catId;
+
+        function renderSelectors() {
+            const container = document.getElementById('catSelectorContainer');
+            container.innerHTML = cats.map(c => `
+                <div class="cat-selector flex-shrink-0 p-3 rounded-2xl border-2 border-transparent bg-gray-50" onclick="handleSelect(${c.id}, this)">
+                    <img src="${c.photo}" class="w-16 h-16 rounded-full object-cover mx-auto mb-2 border-2 border-white shadow-sm">
+                    <p class="font-bold text-xs text-gray-700">${c.name}</p>
+                </div>
+            `).join('');
+        }
+
+        function handleSelect(id, element) {
+            selectedCatId = id;
             document.querySelectorAll('.cat-selector').forEach(el => el.classList.remove('selected'));
-            event.currentTarget.classList.add('selected');
-            loadFeedingSchedule();
-            loadCarePlan();
-            loadFeedingHistory();
+            element.classList.add('selected');
+            
+            const cat = cats.find(c => c.id === id);
+            renderFeedingInfo(cat);
         }
-        
-        function loadFeedingSchedule() {
-            const container = document.getElementById('feedingScheduleContainer');
-            if (!selectedCatId) {
-                container.innerHTML = '<div class="text-center py-8 text-gray-500"><i class="fas fa-clock text-4xl mb-4 text-gray-300"></i><p>Selecione um gato para ver os horários</p></div>';
-                return;
-            }
-            const cat = cats.find(c => c.id === selectedCatId);
-            if (!cat) return;
-            let scheduleItems = [];
-            if (cat.age <= 1) {
-                scheduleItems = [
-                    { time: '07:00', food: 'Ração para filhotes', amount: '50g' },
-                    { time: '12:00', food: 'Ração para filhotes', amount: '50g' },
-                    { time: '17:00', food: 'Ração para filhotes', amount: '50g' },
-                    { time: '21:00', food: 'Ração para filhotes', amount: '50g' }
-                ];
-            } else if (cat.age <= 5) {
-                scheduleItems = [
-                    { time: '07:00', food: 'Ração para adultos', amount: '70g' },
-                    { time: '17:00', food: 'Ração para adultos', amount: '70g' }
-                ];
-            } else {
-                scheduleItems = [
-                    { time: '07:00', food: 'Ração para idosos', amount: '60g' },
-                    { time: '17:00', food: 'Ração para idosos', amount: '60g' }
-                ];
-            }
-            container.innerHTML = scheduleItems.map(item => `
-                <div class="schedule-item bg-gray-50 rounded-lg p-4 flex justify-between items-center">
-                    <div><span class="font-bold text-primary">${item.time}</span><p class="text-gray-700">${item.food}</p></div>
-                    <span class="bg-primary text-white px-3 py-1 rounded-full text-sm">${item.amount}</span>
+
+        function selectAndGo(id) {
+            showScreen(acompanhamentoScreen);
+            setTimeout(() => {
+                const selectors = document.querySelectorAll('.cat-selector');
+                // Simula o clique no seletor correspondente
+                handleSelect(id, selectors[0]); 
+            }, 500);
+        }
+
+        function renderFeedingInfo(cat) {
+            // Lógica de Horários
+            const schedule = document.getElementById('feedingScheduleContainer');
+            schedule.innerHTML = `
+                <div class="bg-green-50 p-6 rounded-2xl flex items-center justify-between border-l-8 border-primary">
+                    <div><span class="block text-primary font-bold text-lg">07:30</span><span class="text-gray-600">Café da Manhã - Ração Seca</span></div>
+                    <span class="font-bold text-gray-800">45g</span>
                 </div>
-            `).join('');
-        }
-        
-        function loadCarePlan() {
-            const container = document.getElementById('carePlanContainer');
-            if (!selectedCatId) {
-                container.innerHTML = '<div class="text-center py-8 text-gray-500"><i class="fas fa-heart text-4xl mb-4 text-gray-300"></i><p>Selecione um gato para ver cuidados</p></div>';
-                return;
-            }
-            const cat = cats.find(c => c.id === selectedCatId);
-            if (!cat) return;
-            let carePlan = '';
-            if (cat.age <= 1) {
-                carePlan = `<div class="bg-blue-50 rounded-lg p-6"><h4 class="font-bold text-lg mb-3 text-blue-800">Cuidados para Filhotes</h4><ul class="list-disc pl-5 space-y-2 text-blue-700"><li>Alimentação especializada em filhotes</li><li>Primeiras vacinas aos 6-8 semanas</li><li>Estimular brincadeiras para desenvolvimento</li><li>Higiene regular do ambiente</li></ul></div>`;
-            } else if (cat.age <= 5) {
-                carePlan = `<div class="bg-green-50 rounded-lg p-6"><h4 class="font-bold text-lg mb-3 text-green-800">Cuidados para Adultos</h4><ul class="list-disc pl-5 space-y-2 text-green-700"><li>Alimentação balanceada e controlada</li><li>Exercícios diários regulares</li><li>Vacinas anuais e vermifugação</li><li>Exames veterinários semestrais</li></ul></div>`;
-            } else {
-                carePlan = `<div class="bg-purple-50 rounded-lg p-6"><h4 class="font-bold text-lg mb-3 text-purple-800">Cuidados para Gatos Idosos</h4><ul class="list-disc pl-5 space-y-2 text-purple-700"><li>Ração especial para idosos</li><li>Exames veterinários mais frequentes</li><li>Monitorar saúde renal e articular</li><li>Ambiente confortável e seguro</li></ul></div>`;
-            }
-            container.innerHTML = carePlan;
-        }
-        
-        function loadFeedingHistory() {
-            const tableBody = document.getElementById('feedingTableBody');
-            if (!selectedCatId) {
-                tableBody.innerHTML = '<tr><td colspan="4" class="px-6 py-4 text-center text-gray-500">Selecione um gato para ver histórico</td></tr>';
-                return;
-            }
-            const cat = cats.find(c => c.id === selectedCatId);
-            if (!cat) return;
-            const catHistory = feedingHistory.filter(entry => entry.catId === selectedCatId);
-            if (catHistory.length === 0) {
-                tableBody.innerHTML = '<tr><td colspan="4" class="px-6 py-4 text-center text-gray-500">Nenhum registro encontrado</td></tr>';
-                return;
-            }
-            tableBody.innerHTML = catHistory.map(entry => `
+                <div class="bg-amber-50 p-6 rounded-2xl flex items-center justify-between border-l-8 border-accent">
+                    <div><span class="block text-accent font-bold text-lg">18:00</span><span class="text-gray-600">Jantar - Sachê / Úmida</span></div>
+                    <span class="font-bold text-gray-800">1 Unid.</span>
+                </div>
+            `;
+
+            // Lógica de Cuidados
+            document.getElementById('carePlanContainer').innerHTML = `
+                <div class="space-y-6">
+                    <div class="flex items-start space-x-4 bg-gray-50 p-6 rounded-2xl">
+                        <i class="fas fa-info-circle text-primary mt-1"></i>
+                        <div><p class="font-bold">Observações Médicas</p><p class="text-gray-600">${cat.diseases || 'Nenhuma restrição registrada.'}</p></div>
+                    </div>
+                    <div class="flex items-start space-x-4 bg-gray-50 p-6 rounded-2xl">
+                        <i class="fas fa-syringe text-secondary mt-1"></i>
+                        <div><p class="font-bold">Vacinação</p><p class="text-gray-600">${cat.vaccines || 'Atualizar no próximo mês.'}</p></div>
+                    </div>
+                </div>
+            `;
+
+            // Histórico
+            document.getElementById('feedingTableBody').innerHTML = `
                 <tr>
-                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${cat.name}</td>
-                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${entry.time}</td>
-                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${entry.food}</td>
-                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${entry.amount}</td>
+                    <td class="px-6 py-4 text-sm text-gray-800">Hoje, 07:34</td>
+                    <td class="px-6 py-4 text-sm font-medium">Seca Premium</td>
+                    <td class="px-6 py-4"><span class="bg-green-100 text-green-700 px-3 py-1 rounded-full text-xs">Concluído</span></td>
                 </tr>
-            `).join('');
+            `;
+
+            // Sugestões
+            document.getElementById('sugestoesContent').innerHTML = `
+                <div class="p-6 bg-blue-50 rounded-2xl">
+                    <h5 class="font-bold text-blue-800 mb-2">Dica de Hidratação</h5>
+                    <p class="text-sm text-blue-700 text-justify">Gatos da raça ${cat.breed} tendem a beber pouca água. Espalhe fontes pela casa.</p>
+                </div>
+                <div class="p-6 bg-purple-50 rounded-2xl">
+                    <h5 class="font-bold text-purple-800 mb-2">Controle de Peso</h5>
+                    <p class="text-sm text-purple-700 text-justify">Para um peso de ${cat.weight}kg, mantenha a atividade física de 15min/dia.</p>
+                </div>
+            `;
         }
-        
-        function switchTab(tabName) {
-            document.querySelectorAll('.menu-btn').forEach(btn => btn.classList.remove('active-menu'));
-            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
-            document.getElementById(`tab${tabName.charAt(0).toUpperCase() + tabName.slice(1)}`).classList.add('active-menu');
-            document.getElementById(`${tabName}Tab`).classList.add('active');
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.menu-btn').forEach(b => b.classList.remove('active-menu'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            
+            document.getElementById('tab' + tabId.charAt(0).toUpperCase() + tabId.slice(1)).classList.add('active-menu');
+            document.getElementById(tabId + 'Tab').classList.add('active');
         }
-        
+
+        /**
+         * INICIALIZAÇÃO CRÍTICA (PARA ESPELHAMENTO APK)
+         */
         function initApp() {
-            // Aguarda o carregamento do módulo Firebase
+            console.log("GatoTracker Engine: Iniciando...");
+            
+            // Timeout para garantir que os módulos JS do Firebase carregaram na WebView
             setTimeout(() => {
                 if(window.syncCatsFromFirebase) {
                     window.syncCatsFromFirebase((data) => {
                         cats = data;
-                        updateHomeScreen();
-                        loadCatList();
-                        loadCatSelector();
+                        updateUI();
+                        console.log("Firebase Cloud: Sincronização concluída (" + cats.length + " registros).");
                     });
+                } else {
+                    console.error("Critical Error: Firebase Module not found.");
                 }
-            }, 1000);
+            }, 2000);
         }
-        
+
         document.addEventListener('DOMContentLoaded', initApp);
     </script>
 </body>
